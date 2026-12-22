@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lamplight Study</title>
+<style>
+  :root{
+    --ink:#e8dcc0;
+    --ink-dim:#b8a888;
+    --gold:#d9a441;
+    --gold-bright:#f4c95d;
+    --panel:#1d1826;
+    --panel-edge:#4a3b2a;
+    --danger:#e05545;
+    --ok:#7fc97f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#241c33 0%,#120e1a 55%,#0a0712 100%);
+    color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;
+    display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;overflow-x:hidden;
+    user-select:none;-webkit-user-select:none;
+  }
+  header{
+    width:min(1280px,97vw);
+    display:flex;align-items:center;gap:18px;
+    padding:12px 6px 8px;
+  }
+  header h1{
+    font-size:26px;font-weight:normal;letter-spacing:3px;
+    color:var(--gold-bright);
+    text-shadow:0 0 18px rgba(244,201,93,.35);
+    white-space:nowrap;
+  }
+  header .rule{
+    flex:1;height:1px;
+    background:linear-gradient(90deg,var(--panel-edge),transparent);
+  }
+  .hud-chip{
+    border:1px solid var(--panel-edge);
+    background:rgba(29,24,38,.85);
+    border-radius:6px;padding:5px 12px;
+    font-size:15px;letter-spacing:1px;color:var(--ink);
+    white-space:nowrap;
+  }
+  button.hud-chip{cursor:pointer;font-family:inherit}
+  button.hud-chip:hover{border-color:var(--gold);color:var(--gold-bright)}
+  #timer{font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
+  #stage-wrap{
+    width:min(1280px,97vw);
+    position:relative;
+  }
+  #stage{
+    width:100%;display:block;border-radius:10px;
+    border:1px solid #3a2f22;
+    box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 4px #171221,0 0 90px rgba(217,164,65,.07);
+    background:#191423;
+  }
+  .hot{fill:rgba(255,255,255,0);stroke:rgba(244,201,93,0);stroke-width:2;stroke-dasharray:7 5;cursor:pointer}
+  .hot:hover{stroke:rgba(244,201,93,.95);fill:rgba(244,201,93,.06)}
+  .spark{fill:#ffe9a8;pointer-events:none;animation:twinkle 2.6s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.95}}
+  .dust{fill:#f7e7bd;pointer-events:none;animation:drift linear infinite}
+  @keyframes drift{
+    0%{transform:translate(0,0);opacity:0}
+    12%{opacity:.55}
+    88%{opacity:.4}
+    100%{transform:translate(-46px,64px);opacity:0}
+  }
+  .lamp-glow{animation:flicker 4.5s ease-in-out infinite}
+  @keyframes flicker{0%,100%{opacity:.85}42%{opacity:.78}55%{opacity:.92}70%{opacity:.8}}
+  .cat-body{transform-origin:640px 742px;animation:breathe 3.8s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.018,1.05)}}
+  #tooltip{
+    position:absolute;pointer-events:none;z-index:5;
+    background:rgba(16,12,24,.92);border:1px solid var(--gold);
+    color:var(--gold-bright);border-radius:5px;
+    padding:3px 10px;font-size:14px;letter-spacing:1px;
+    transform:translate(-50%,-150%);opacity:0;transition:opacity .12s;
+    white-space:nowrap;
+  }
+  #bar{
+    width:min(1280px,97vw);
+    display:flex;align-items:stretch;gap:14px;
+    padding:12px 6px 18px;
+  }
+  #objective{
+    flex:1;border:1px solid var(--panel-edge);border-radius:8px;
+    background:rgba(29,24,38,.85);padding:10px 16px;
+    font-size:16px;line-height:1.45;color:var(--ink);
+    display:flex;align-items:center;gap:12px;
+  }
+  #objective .tag{
+    color:var(--gold);letter-spacing:2px;font-size:12px;
+    border:1px solid var(--panel-edge);border-radius:4px;padding:2px 7px;
+    white-space:nowrap;
+  }
+  #inventory{
+    display:flex;gap:10px;align-items:center;
+    border:1px solid var(--panel-edge);border-radius:8px;
+    background:rgba(29,24,38,.85);padding:8px 14px;
+  }
+  #inventory .tag{color:var(--gold);letter-spacing:2px;font-size:12px}
+  #slots{display:flex;gap:10px}
+  .slot{
+    width:56px;height:56px;border-radius:8px;position:relative;
+    border:1px dashed #57462f;background:rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:border-color .15s,box-shadow .15s;
+  }
+  .slot.filled{border-style:solid;border-color:#8a6d3b}
+  .slot.selected{border-color:var(--gold-bright);box-shadow:0 0 0 2px rgba(244,201,93,.45),0 0 16px rgba(244,201,93,.25)}
+  .slot svg{width:40px;height:40px}
+  .slot .cap{
+    position:absolute;left:0;right:0;bottom:-1px;text-align:center;
+    font-size:10px;letter-spacing:.5px;color:var(--ink-dim);
+  }
+  #toast{
+    position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(8px);
+    background:rgba(16,12,24,.94);border:1px solid var(--gold);
+    color:var(--ink);border-radius:8px;padding:10px 20px;
+    font-size:16px;max-width:min(680px,92vw);text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:40;
+    box-shadow:0 12px 34px rgba(0,0,0,.6);
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #overlay{
+    position:fixed;inset:0;z-index:30;display:none;
+    background:rgba(6,4,12,.72);backdrop-filter:blur(2px);
+    align-items:center;justify-content:center;
+  }
+  #overlay.open{display:flex}
+  #modal{
+    width:min(560px,94vw);max-height:92vh;overflow:auto;
+    background:linear-gradient(180deg,#241c31,#191325);
+    border:1px solid var(--panel-edge);border-radius:12px;
+    box-shadow:0 30px 80px rgba(0,0,0,.75),inset 0 1px 0 rgba(244,201,93,.15);
+    padding:22px 26px 26px;position:relative;
+  }
+  #modal.shake{animation:shake .45s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    18%{transform:translateX(-9px)}36%{transform:translateX(8px)}
+    54%{transform:translateX(-6px)}72%{transform:translateX(5px)}
+  }
+  #modal h2{
+    font-weight:normal;letter-spacing:2px;font-size:21px;
+    color:var(--gold-bright);margin-bottom:6px;padding-right:34px;
+  }
+  #modal .sub{color:var(--ink-dim);font-size:15px;line-height:1.5;margin-bottom:14px}
+  #modal-close{
+    position:absolute;top:12px;right:14px;width:32px;height:32px;
+    border-radius:50%;border:1px solid var(--panel-edge);
+    background:rgba(0,0,0,.3);color:var(--ink);font-size:16px;cursor:pointer;
+    font-family:inherit;line-height:1;
+  }
+  #modal-close:hover{border-color:var(--gold);color:var(--gold-bright)}
+  .note-paper{
+    background:linear-gradient(175deg,#efe3c2,#e2d0a4);
+    color:#3d2f1c;border-radius:4px;padding:22px 26px;
+    font-size:18px;line-height:1.65;font-style:italic;
+    box-shadow:0 10px 26px rgba(0,0,0,.5);
+    transform:rotate(-1.2deg);margin:8px 4px 4px;
+  }
+  .note-paper .sig{text-align:right;font-style:normal;margin-top:10px;color:#6b5636}
+  .keypad-display{
+    display:flex;justify-content:center;gap:12px;margin:16px 0 18px;
+  }
+  .keypad-display .cell{
+    width:52px;height:64px;border-radius:8px;
+    border:1px solid #57462f;background:#0d0a16;
+    display:flex;align-items:center;justify-content:center;
+    font-size:32px;color:var(--gold-bright);
+    font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.8);
+  }
+  .keypad-display.bad .cell{border-color:var(--danger);color:var(--danger)}
+  .keypad-display.good .cell{border-color:var(--ok);color:var(--ok)}
+  .keypad{
+    display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center;
+  }
+  .key{
+    height:58px;border-radius:9px;cursor:pointer;
+    border:1px solid #57462f;
+    background:linear-gradient(180deg,#372b47,#241b33);
+    color:var(--ink);font-family:inherit;font-size:22px;
+    box-shadow:0 4px 0 #140f20;transition:transform .05s,box-shadow .05s;
+  }
+  .key:hover{border-color:var(--gold);color:var(--gold-bright)}
+  .key:active{transform:translateY(3px);box-shadow:0 1px 0 #140f20}
+  .key.wide{font-size:14px;letter-spacing:1px}
+  .key:disabled{opacity:.35;cursor:default}
+  .key:disabled:hover{border-color:#57462f;color:var(--ink)}
+  .dials{display:flex;gap:16px;justify-content:center;margin:14px 0 18px}
+  .dial{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .dial .wheel{
+    width:64px;height:84px;border-radius:10px;
+    border:1px solid #57462f;background:#0d0a16;
+    display:flex;align-items:center;justify-content:center;
+    font-size:42px;color:var(--gold-bright);
+    font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 8px 14px rgba(0,0,0,.85),inset 0 -8px 14px rgba(0,0,0,.85);
+  }
+  .dial button{
+    width:64px;height:34px;border-radius:7px;cursor:pointer;
+    border:1px solid #57462f;background:linear-gradient(180deg,#372b47,#241b33);
+    color:var(--ink);font-size:16px;font-family:inherit;
+  }
+  .dial button:hover{border-color:var(--gold);color:var(--gold-bright)}
+  .big-btn{
+    display:block;margin:6px auto 0;padding:11px 34px;border-radius:9px;
+    border:1px solid var(--gold);cursor:pointer;
+    background:linear-gradient(180deg,#4a3a1e,#332712);
+    color:var(--gold-bright);font-family:inherit;font-size:17px;letter-spacing:2px;
+  }
+  .big-btn:hover{background:linear-gradient(180deg,#5a4724,#3d2f16)}
+  .big-btn:disabled{opacity:.4;cursor:default}
+  .scene-art{display:block;margin:4px auto 10px;max-width:100%}
+  .status-line{text-align:center;font-size:15px;color:var(--ink-dim);min-height:22px;margin-top:12px}
+  .status-line.bad{color:var(--danger)}
+  .status-line.good{color:var(--ok)}
+  .escaped-time{
+    text-align:center;font-size:44px;color:var(--gold-bright);
+    letter-spacing:3px;margin:10px 0 4px;font-variant-numeric:tabular-nums;
+  }
+  footer{
+    width:min(1280px,97vw);padding:0 6px 16px;
+    color:#6f6152;font-size:13px;letter-spacing:.5px;
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE LAMPLIGHT STUDY</h1>
+  <div class="rule"></div>
+  <div class="hud-chip" id="timer">00:00</div>
+  <button class="hud-chip" id="hint-btn" type="button">HINT</button>
+  <button class="hud-chip" id="sound-btn" type="button">SOUND ON</button>
+</header>
+
+<div id="stage-wrap">
+<svg id="stage" viewBox="0 0 1280 800" role="img" aria-label="A lamplit study at night">
+  <defs>
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2440"/>
+      <stop offset=".55" stop-color="#251c36"/>
+      <stop offset="1" stop-color="#1b1429"/>
+    </linearGradient>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a1c"/>
+      <stop offset="1" stop-color="#1e1409"/>
+    </linearGradient>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset=".7" stop-color="#16204a"/>
+      <stop offset="1" stop-color="#23325f"/>
+    </linearGradient>
+    <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a4028"/>
+      <stop offset="1" stop-color="#38261277"/>
+    </linearGradient>
+    <linearGradient id="deskGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4c2c"/>
+      <stop offset="1" stop-color="#422c15"/>
+    </linearGradient>
+    <linearGradient id="paintGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101a3d"/>
+      <stop offset=".62" stop-color="#1d2c5c"/>
+      <stop offset=".63" stop-color="#0d1430"/>
+      <stop offset="1" stop-color="#070d24"/>
+    </linearGradient>
+    <linearGradient id="curtainGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4a1f2e"/>
+      <stop offset=".5" stop-color="#6d2c40"/>
+      <stop offset="1" stop-color="#3c1826"/>
+    </linearGradient>
+    <radialGradient id="lampHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#f4b95d" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#f4b95d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moonHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#dfe9ff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#dfe9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".46" r=".78">
+      <stop offset=".58" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05030a" stop-opacity=".62"/>
+    </radialGradient>
+    <linearGradient id="safeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3d4350"/>
+      <stop offset=".5" stop-color="#272c36"/>
+      <stop offset="1" stop-color="#171b22"/>
+    </linearGradient>
+    <linearGradient id="doorGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4c3520"/>
+      <stop offset=".5" stop-color="#5d4227"/>
+      <stop offset="1" stop-color="#3d2a16"/>
+    </linearGradient>
+  </defs>
+
+  <!-- room shell -->
+  <rect x="0" y="0" width="1280" height="562" fill="url(#wallGrad)"/>
+  <rect x="0" y="470" width="1280" height="92" fill="#201830"/>
+  <rect x="0" y="466" width="1280" height="6" fill="#3d2f22"/>
+  <g stroke="#2c2140" stroke-width="2">
+    <line x1="120" y1="478" x2="120" y2="556"/><line x1="300" y1="478" x2="300" y2="556"/>
+    <line x1="480" y1="478" x2="480" y2="556"/><line x1="660" y1="478" x2="660" y2="556"/>
+    <line x1="840" y1="478" x2="840" y2="556"/><line x1="1020" y1="478" x2="1020" y2="556"/>
+  </g>
+  <polygon points="0,562 1280,562 1280,800 0,800" fill="url(#floorGrad)"/>
+  <g stroke="#241708" stroke-width="2" opacity=".8">
+    <line x1="0" y1="600" x2="1280" y2="600"/><line x1="0" y1="648" x2="1280" y2="648"/>
+    <line x1="0" y1="708" x2="1280" y2="708"/><line x1="0" y1="800" x2="1280" y2="800"/>
+    <line x1="200" y1="562" x2="60" y2="800"/><line x1="440" y1="562" x2="380" y2="800"/>
+    <line x1="680" y1="562" x2="680" y2="800"/><line x1="920" y1="562" x2="980" y2="800"/>
+    <line x1="1140" y1="562" x2="1280" y2="800"/>
+  </g>
+  <ellipse cx="640" cy="722" rx="372" ry="64" fill="#4a2233"/>
+  <ellipse cx="640" cy="722" rx="336" ry="54" fill="none" stroke="#8a5a3b" stroke-width="3"/>
+  <ellipse cx="640" cy="722" rx="286" ry="43" fill="none" stroke="#6d3a4a" stroke-width="2" stroke-dasharray="10 7"/>
+  <ellipse cx="640" cy="722" rx="150" ry="24" fill="none" stroke="#8a5a3b" stroke-width="2"/>
+
+  <!-- arched window with moonlight -->
+  <g>
+    <path d="M78,438 L78,196 A96,96 0 0 1 270,196 L270,438 Z" fill="url(#skyGrad)" stroke="#4a3b2a" stroke-width="10"/>
+    <circle cx="214" cy="168" r="66" fill="url(#moonHalo)"/>
+    <circle cx="214" cy="168" r="27" fill="#eef2ff"/>
+    <circle cx="204" cy="160" r="6" fill="#ccd6ee"/>
+    <circle cx="224" cy="180" r="4" fill="#ccd6ee"/>
+    <g fill="#ffffff">
+      <circle cx="112" cy="150" r="1.8"/><circle cx="146" cy="112" r="1.4"/>
+      <circle cx="128" cy="230" r="1.5"/><circle cx="248" cy="252" r="1.6"/>
+      <circle cx="104" cy="300" r="1.3"/><circle cx="196" cy="96" r="1.5"/>
+      <circle cx="160" cy="300" r="1.2"/><circle cx="236" cy="340" r="1.4"/>
+    </g>
+    <path d="M78,392 Q140,352 196,384 T270,378 L270,438 L78,438 Z" fill="#0a0f24"/>
+    <line x1="174" y1="104" x2="174" y2="438" stroke="#4a3b2a" stroke-width="7"/>
+    <line x1="78" y1="280" x2="270" y2="280" stroke="#4a3b2a" stroke-width="7"/>
+    <path d="M62,438 L62,150 Q62,96 112,84 Q96,240 104,438 Z" fill="url(#curtainGrad)"/>
+    <path d="M286,438 L286,150 Q286,96 236,84 Q252,240 244,438 Z" fill="url(#curtainGrad)"/>
+    <rect x="52" y="66" width="244" height="10" rx="5" fill="#8a6d3b"/>
+    <circle cx="48" cy="71" r="9" fill="#d9a441"/><circle cx="300" cy="71" r="9" fill="#d9a441"/>
+    <polygon points="96,438 252,438 392,700 150,700" fill="#bcd0ff" opacity=".07"/>
+  </g>
+
+  <!-- painting with picture light -->
+  <g>
+    <rect x="336" y="104" width="232" height="238" rx="4" fill="#6d5326"/>
+    <rect x="344" y="112" width="216" height="222" fill="#a07c33"/>
+    <rect x="354" y="122" width="196" height="202" fill="url(#paintGrad)"/>
+    <circle cx="492" cy="176" r="19" fill="#e8eeff"/>
+    <path d="M354,262 Q414,228 466,254 T550,246 L550,324 L354,324 Z" fill="#0a1128"/>
+    <path d="M398,324 Q440,282 452,262 Q466,284 506,324 Z" fill="#d9c48a" opacity=".28"/>
+    <g fill="#ffe9a8">
+      <circle cx="372" cy="140" r="2.2"/><circle cx="386" cy="152" r="2.2"/>
+      <circle cx="372" cy="164" r="2.2"/><circle cx="388" cy="136" r="2.2"/>
+      <circle cx="528" cy="140" r="2.2"/><circle cx="540" cy="154" r="2.2"/>
+      <circle cx="530" cy="308" r="2.2"/><circle cx="542" cy="296" r="2.2"/>
+      <circle cx="518" cy="300" r="2.2"/><circle cx="536" cy="284" r="2.2"/>
+      <circle cx="522" cy="288" r="2.2"/><circle cx="544" cy="312" r="2.2"/>
+      <circle cx="514" cy="312" r="2.2"/>
+      <circle cx="372" cy="308" r="2.2"/>
+    </g>
+    <rect x="392" y="88" width="120" height="10" rx="5" fill="#8a6d3b"/>
+    <polygon points="398,98 506,98 548,330 356,330" fill="#ffd98a" opacity=".10"/>
+    <rect x="424" y="346" width="56" height="14" rx="2" fill="#8a6d3b"/>
+    <text x="452" y="357" text-anchor="middle" font-size="10" fill="#241a08" font-style="italic">Nocturne</text>
+  </g>
+
+  <!-- wall clock, stopped -->
+  <g>
+    <circle cx="664" cy="162" r="62" fill="#4a3b2a"/>
+    <circle cx="664" cy="162" r="54" fill="#e9dfc6"/>
+    <circle cx="664" cy="162" r="54" fill="none" stroke="#8a6d3b" stroke-width="2"/>
+    <g stroke="#4a3b2a" stroke-width="3" stroke-linecap="round">
+      <line x1="664" y1="116" x2="664" y2="126"/>
+      <line x1="664" y1="198" x2="664" y2="208"/>
+      <line x1="618" y1="162" x2="628" y2="162"/>
+      <line x1="700" y1="162" x2="710" y2="162"/>
+    </g>
+    <g stroke="#8a7a5c" stroke-width="2" stroke-linecap="round">
+      <line x1="687" y1="122" x2="682" y2="131"/><line x1="641" y1="122" x2="646" y2="131"/>
+      <line x1="687" y1="202" x2="682" y2="193"/><line x1="641" y1="202" x2="646" y2="193"/>
+      <line x1="704" y1="139" x2="695" y2="144"/><line x1="624" y1="139" x2="633" y2="144"/>
+      <line x1="704" y1="185" x2="695" y2="180"/><line x1="624" y1="185" x2="633" y2="180"/>
+    </g>
+    <line x1="664" y1="162" x2="650" y2="132" stroke="#2c2114" stroke-width="6" stroke-linecap="round"/>
+    <line x1="664" y1="162" x2="688" y2="128" stroke="#2c2114" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="664" cy="162" r="5" fill="#8a6d3b"/>
+    <rect x="650" y="222" width="28" height="52" rx="4" fill="#382612"/>
+    <line x1="664" y1="226" x2="664" y2="262" stroke="#d9a441" stroke-width="3"/>
+    <circle cx="664" cy="268" r="9" fill="#d9a441"/>
+  </g>
+
+  <!-- bookshelf, books drawn by script -->
+  <g>
+    <rect x="756" y="62" width="262" height="506" fill="#2c1e10"/>
+    <rect x="768" y="74" width="238" height="482" fill="#1d130a"/>
+    <g id="shelf-books"></g>
+    <rect x="768" y="182" width="238" height="10" fill="#4a3520"/>
+    <rect x="768" y="290" width="238" height="10" fill="#4a3520"/>
+    <rect x="768" y="398" width="238" height="10" fill="#4a3520"/>
+    <rect x="768" y="506" width="238" height="10" fill="#4a3520"/>
+    <rect x="756" y="62" width="262" height="14" fill="#543d22"/>
+    <g stroke="#6b4c2c" stroke-width="7" stroke-linecap="round">
+      <line x1="716" y1="568" x2="806" y2="120"/>
+      <line x1="762" y1="568" x2="852" y2="120"/>
+    </g>
+    <g stroke="#543d22" stroke-width="6" stroke-linecap="round">
+      <line x1="736" y1="478" x2="782" y2="478"/>
+      <line x1="754" y1="388" x2="800" y2="388"/>
+      <line x1="772" y1="298" x2="818" y2="298"/>
+      <line x1="790" y1="208" x2="836" y2="208"/>
+    </g>
+  </g>
+
+  <!-- door and fuse box -->
+  <g>
+    <rect x="1076" y="108" width="164" height="516" fill="#2c1e10"/>
+    <rect x="1088" y="120" width="140" height="504" fill="url(#doorGrad)"/>
+    <rect x="1106" y="146" width="104" height="168" fill="none" stroke="#33220f" stroke-width="5"/>
+    <rect x="1106" y="342" width="104" height="168" fill="none" stroke="#33220f" stroke-width="5"/>
+    <rect x="1106" y="146" width="104" height="168" fill="none" stroke="#6b4c2c" stroke-width="1.5"/>
+    <rect x="1106" y="342" width="104" height="168" fill="none" stroke="#6b4c2c" stroke-width="1.5"/>
+    <circle cx="1112" cy="392" r="10" fill="#d9a441"/>
+    <rect x="1104" y="398" width="16" height="30" rx="4" fill="#8a6d3b"/>
+    <circle cx="1112" cy="410" r="4" fill="#241a08"/>
+    <rect x="1164" y="352" width="48" height="76" rx="6" fill="#171b22" stroke="#57462f" stroke-width="2"/>
+    <circle id="door-led" cx="1188" cy="368" r="5" fill="#5a2020"/>
+    <g fill="#39404d">
+      <circle cx="1178" cy="388" r="4"/><circle cx="1188" cy="388" r="4"/><circle cx="1198" cy="388" r="4"/>
+      <circle cx="1178" cy="402" r="4"/><circle cx="1188" cy="402" r="4"/><circle cx="1198" cy="402" r="4"/>
+      <circle cx="1178" cy="416" r="4"/><circle cx="1188" cy="416" r="4"/><circle cx="1198" cy="416" r="4"/>
+    </g>
+    <rect x="1018" y="296" width="52" height="96" rx="6" fill="#232833" stroke="#4a5262" stroke-width="2"/>
+    <rect x="1028" y="310" width="32" height="44" rx="4" fill="#12161e" stroke="#39404d"/>
+    <rect id="fuse-slot-fill" x="1038" y="318" width="12" height="28" rx="3" fill="#12161e"/>
+    <circle id="fuse-led" cx="1044" cy="372" r="4" fill="#5a2020"/>
+    <path d="M1044,392 L1044,430 Q1044,448 1062,448 L1088,448" fill="none" stroke="#39404d" stroke-width="4"/>
+  </g>
+
+  <!-- globe -->
+  <g>
+    <line x1="222" y1="596" x2="222" y2="640" stroke="#4a3520" stroke-width="8"/>
+    <polygon points="182,660 262,660 240,638 204,638" fill="#382612"/>
+    <circle cx="222" cy="536" r="58" fill="#1d3a5c"/>
+    <path d="M182,506 Q206,486 226,504 Q214,530 192,534 Q176,524 182,506Z" fill="#7a8a4d"/>
+    <path d="M232,548 Q258,538 268,560 Q252,584 230,576 Q220,560 232,548Z" fill="#8a9a55"/>
+    <path d="M196,566 Q210,580 204,594 Q188,588 190,572Z" fill="#6d7f45"/>
+    <ellipse cx="222" cy="536" rx="58" ry="20" fill="none" stroke="#d9c48a" stroke-width="1.5" opacity=".55"/>
+    <ellipse cx="222" cy="536" rx="24" ry="58" fill="none" stroke="#d9c48a" stroke-width="1.5" opacity=".55"/>
+    <path d="M172,492 A58,58 0 0 1 272,580" fill="none" stroke="#8a6d3b" stroke-width="4"/>
+  </g>
+
+  <!-- desk, lamp, note, drawer -->
+  <g>
+    <ellipse class="lamp-glow" cx="392" cy="452" rx="230" ry="170" fill="url(#lampHalo)"/>
+    <polygon points="372,428 412,428 520,560 280,560" fill="#ffd98a" opacity=".10"/>
+    <rect x="292" y="520" width="356" height="22" rx="4" fill="url(#deskGrad)"/>
+    <rect x="306" y="542" width="20" height="122" fill="#382612"/>
+    <rect x="614" y="542" width="20" height="122" fill="#382612"/>
+    <rect x="470" y="542" width="164" height="76" fill="#4a3520"/>
+    <rect x="482" y="554" width="140" height="52" fill="#543d22" stroke="#33220f" stroke-width="3"/>
+    <rect x="538" y="574" width="28" height="9" rx="4" fill="#d9a441"/>
+    <circle cx="552" cy="596" r="4" fill="#241a08"/>
+    <g>
+      <rect x="384" y="470" width="10" height="52" fill="#2c2114"/>
+      <polygon points="352,472 426,472 406,420 372,420" fill="#1f4d3a"/>
+      <polygon points="352,472 426,472 418,452 360,452" fill="#2a6b50"/>
+      <ellipse cx="389" cy="472" rx="37" ry="7" fill="#ffe1a0"/>
+      <ellipse cx="389" cy="524" rx="30" ry="6" fill="#2c2114"/>
+    </g>
+    <g transform="rotate(-4 492 502)">
+      <rect x="452" y="478" width="82" height="52" rx="2" fill="#efe3c2"/>
+      <g stroke="#9a8460" stroke-width="2">
+        <line x1="462" y1="492" x2="524" y2="492"/>
+        <line x1="462" y1="503" x2="518" y2="503"/>
+        <line x1="462" y1="514" x2="508" y2="514"/>
+      </g>
+    </g>
+    <rect x="556" y="496" width="64" height="12" rx="2" fill="#5c2e35" transform="rotate(-2 588 502)"/>
+    <rect x="562" y="484" width="56" height="12" rx="2" fill="#2e4a5c" transform="rotate(1 590 490)"/>
+    <circle cx="448" cy="508" r="11" fill="#e9dfc6"/>
+    <path d="M459,502 Q472,508 459,516" fill="none" stroke="#e9dfc6" stroke-width="4"/>
+  </g>
+
+  <!-- safe -->
+  <g>
+    <rect x="662" y="462" width="104" height="164" rx="10" fill="url(#safeGrad)" stroke="#4a5262" stroke-width="2"/>
+    <rect x="676" y="478" width="76" height="132" rx="8" fill="none" stroke="#39404d" stroke-width="3"/>
+    <circle cx="714" cy="524" r="21" fill="#12161e" stroke="#8a6d3b" stroke-width="3"/>
+    <g stroke="#d9a441" stroke-width="4" stroke-linecap="round">
+      <line x1="714" y1="524" x2="714" y2="508"/>
+      <line x1="714" y1="524" x2="728" y2="532"/>
+      <line x1="714" y1="524" x2="700" y2="532"/>
+    </g>
+    <rect x="694" y="560" width="40" height="26" rx="4" fill="#12161e" stroke="#39404d"/>
+    <g fill="#5a6577">
+      <circle cx="704" cy="568" r="2.6"/><circle cx="714" cy="568" r="2.6"/><circle cx="724" cy="568" r="2.6"/>
+      <circle cx="704" cy="578" r="2.6"/><circle cx="714" cy="578" r="2.6"/><circle cx="724" cy="578" r="2.6"/>
+    </g>
+    <rect x="676" y="622" width="16" height="12" fill="#12161e"/>
+    <rect x="736" y="622" width="16" height="12" fill="#12161e"/>
+  </g>
+
+  <!-- sleeping cat -->
+  <g class="cat-body">
+    <ellipse cx="648" cy="744" rx="66" ry="26" fill="#2a2438"/>
+    <circle cx="598" cy="732" r="24" fill="#332b45"/>
+    <polygon points="582,716 588,698 598,714" fill="#332b45"/>
+    <polygon points="602,712 614,698 618,716" fill="#332b45"/>
+    <path d="M586,734 Q592,738 598,734" fill="none" stroke="#0f0c18" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M604,734 Q610,738 616,734" fill="none" stroke="#0f0c18" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M706,748 Q744,740 738,716" fill="none" stroke="#2a2438" stroke-width="13" stroke-linecap="round"/>
+    <path d="M706,748 Q744,740 738,716" fill="none" stroke="#453a5e" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 10"/>
+    <ellipse cx="620" cy="758" rx="20" ry="8" fill="#332b45"/>
+  </g>
+  <text x="566" y="700" font-size="20" fill="#9a8ab8" font-style="italic">z</text>
+  <text x="550" y="678" font-size="15" fill="#7a6a98" font-style="italic">z</text>
+
+  <g id="dust-layer"></g>
+  <rect x="0" y="0" width="1280" height="800" fill="url(#vignette)" pointer-events="none"/>
+
+  <!-- sparkles marking things worth a look -->
+  <g id="sparkles">
+    <circle class="spark" cx="492" cy="492" r="4"/>
+    <circle class="spark" cx="452" cy="222" r="4"/>
+    <circle class="spark" cx="714" cy="524" r="4"/>
+    <circle class="spark" cx="552" cy="580" r="4"/>
+    <circle class="spark" cx="664" cy="162" r="4"/>
+    <circle class="spark" cx="887" cy="128" r="4"/>
+    <circle class="spark" cx="1044" cy="344" r="4"/>
+    <circle class="spark" cx="1158" cy="392" r="4"/>
+  </g>
+
+  <!-- clickable hotspots -->
+  <g id="hotspots">
+    <rect class="hot" data-view="note" data-label="A note on the desk" x="444" y="468" width="98" height="64" rx="8"/>
+    <rect class="hot" data-view="painting" data-label="The painting" x="336" y="104" width="232" height="238" rx="8"/>
+    <rect class="hot" data-view="safe" data-label="Floor safe" x="662" y="462" width="104" height="164" rx="10"/>
+    <rect class="hot" data-view="drawer" data-label="Desk drawer" x="470" y="542" width="164" height="76" rx="8"/>
+    <rect class="hot" data-view="clock" data-label="Wall clock" x="598" y="96" width="132" height="186" rx="12"/>
+    <rect class="hot" data-view="shelf" data-label="Bookshelf" x="756" y="62" width="262" height="506" rx="8"/>
+    <rect class="hot" data-view="fusebox" data-label="Fuse box" x="1012" y="290" width="64" height="108" rx="8"/>
+    <rect class="hot" data-view="door" data-label="The door" x="1088" y="120" width="140" height="504" rx="8"/>
+    <rect class="hot" data-view="cat" data-label="The cat" x="566" y="694" width="186" height="84" rx="20"/>
+    <rect class="hot" data-view="globe" data-label="Globe" x="158" y="470" width="128" height="196" rx="14"/>
+    <rect class="hot" data-view="window" data-label="Window" x="62" y="80" width="224" height="362" rx="14"/>
+  </g>
+</svg>
+<div id="tooltip"></div>
+</div>
+
+<div id="bar">
+  <div id="objective"><span class="tag">GOAL</span><span id="objective-text"></span></div>
+  <div id="inventory"><span class="tag">ITEMS</span><div id="slots"></div></div>
+</div>
+
+<footer>
+  <span>Click the glinting places. Keys 0-9, Enter, Backspace and Esc work on the locks.</span>
+  <span>Three locks stand between you and the night air.</span>
+</footer>
+
+<div id="overlay">
+  <div id="modal" role="dialog" aria-modal="true">
+    <button id="modal-close" type="button" aria-label="Close">&#10005;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* The Lamplight Study — a one-room escape in a single file. */
+
+const SAFE_CODE = "4271";
+const DRAWER_CODE = "1147";
+const DOOR_CODE = "3141";
+
+const state = {
+  readNote: false,
+  safeOpen: false,
+  drawerOpen: false,
+  hasKey: false,
+  hasFuse: false,
+  fuseIn: false,
+  keyIn: false,
+  escaped: false,
+  selected: null,
+  sound: true,
+  startedAt: Date.now(),
+  finishedIn: null,
+  hintStep: 0,
+};
+
+const $ = (sel) => document.querySelector(sel);
+const overlay = $("#overlay");
+const modal = $("#modal");
+const modalBody = $("#modal-body");
+let openView = null;
+let keyHandler = null;
+
+/* ---------- tiny synth ---------- */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, type, gain, delay) {
+  if (!state.sound) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + (delay || 0);
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.setValueAtTime(freq, t0);
+  amp.gain.setValueAtTime(gain || 0.08, t0);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(amp).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  click: () => tone(660, 0.07, "triangle", 0.05),
+  key: () => tone(880, 0.06, "square", 0.03),
+  dial: () => tone(520, 0.05, "triangle", 0.05),
+  error: () => { tone(180, 0.22, "sawtooth", 0.06); tone(140, 0.28, "sawtooth", 0.05, 0.05); },
+  unlock: () => { tone(523, 0.14, "triangle", 0.08); tone(784, 0.2, "triangle", 0.08, 0.1); },
+  pickup: () => { tone(740, 0.1, "sine", 0.07); tone(1108, 0.16, "sine", 0.06, 0.07); },
+  power: () => { tone(120, 0.5, "sawtooth", 0.04); tone(1046, 0.25, "sine", 0.07, 0.18); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.34, "triangle", 0.09, i * 0.14)),
+  purr: () => { tone(90, 0.5, "sine", 0.1); tone(95, 0.5, "sine", 0.08, 0.22); },
+};
+
+/* ---------- toast + objective ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+}
+function stage() {
+  if (state.escaped) return 6;
+  if (!state.safeOpen) return 0;
+  if (!state.drawerOpen) return 1;
+  if (!state.fuseIn) return 2;
+  if (!state.keyIn) return 3;
+  return 4;
+}
+const OBJECTIVES = [
+  "The door is locked three ways. Start with whatever the desk is trying to tell you.",
+  "A brass key, and a drawer that wants four numbers. The room keeps time somewhere.",
+  "A ceramic fuse. Something by the door is waiting for power.",
+  "The keypad hums. Now the brass key wants its keyhole.",
+  "Key turned, keypad lit. Four gilt books on the shelf have been spelling something.",
+  "Out. The night air has never smelled better.",
+  "Out. The night air has never smelled better.",
+];
+function refreshObjective() {
+  $("#objective-text").textContent = OBJECTIVES[stage()];
+}
+
+/* ---------- inventory ---------- */
+const ITEM_ART = {
+  key: '<svg viewBox="0 0 48 48"><circle cx="15" cy="15" r="9" fill="none" stroke="#d9a441" stroke-width="4"/><line x1="21" y1="21" x2="40" y2="40" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/><line x1="33" y1="33" x2="39" y2="27" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/><line x1="38" y1="38" x2="44" y2="32" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/></svg>',
+  fuse: '<svg viewBox="0 0 48 48"><rect x="19" y="6" width="10" height="8" rx="2" fill="#8a93a3"/><rect x="19" y="34" width="10" height="8" rx="2" fill="#8a93a3"/><rect x="15" y="14" width="18" height="20" rx="5" fill="#e9dfc6" stroke="#b8a888" stroke-width="2"/><path d="M24,17 L20,24 L27,24 L23,31" fill="none" stroke="#c47b2a" stroke-width="2.5" stroke-linecap="round"/></svg>',
+};
+const ITEM_NAMES = { key: "Brass key", fuse: "Ceramic fuse" };
+const ITEM_LOOK = {
+  key: "A heavy brass key, warm from the safe. It must fit the door.",
+  fuse: "A ceramic fuse, unbroken. The fuse box by the door has an empty slot.",
+};
+function heldItems() {
+  const items = [];
+  if (state.hasKey && !state.keyIn) items.push("key");
+  if (state.hasFuse && !state.fuseIn) items.push("fuse");
+  return items;
+}
+function renderInventory() {
+  const wrap = $("#slots");
+  wrap.style.display = "flex";
+  wrap.style.gap = "10px";
+  wrap.innerHTML = "";
+  const items = heldItems();
+  for (let i = 0; i < 2; i++) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    const item = items[i];
+    if (item) {
+      slot.classList.add("filled");
+      if (state.selected === item) slot.classList.add("selected");
+      slot.innerHTML = ITEM_ART[item] + '<span class="cap">' + ITEM_NAMES[item] + "</span>";
+      slot.title = ITEM_NAMES[item];
+      slot.addEventListener("click", () => {
+        ensureAudio();
+        if (state.selected === item) {
+          state.selected = null;
+          toast(ITEM_LOOK[item]);
+        } else {
+          state.selected = item;
+          sfx.click();
+          toast(ITEM_NAMES[item] + " in hand. Click where it belongs.");
+        }
+        renderInventory();
+      });
+    }
+    wrap.appendChild(slot);
+  }
+}
+function give(item) {
+  if (item === "key") state.hasKey = true;
+  if (item === "fuse") state.hasFuse = true;
+  sfx.pickup();
+  renderInventory();
+  refreshObjective();
+}
+
+/* ---------- procedural shelf books + dust ---------- */
+function seededRand(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+const BOOK_COLORS = ["#5c2e35", "#2e4a5c", "#3d5c2e", "#6d5326", "#46305c", "#704214", "#274156", "#5c4630"];
+function buildShelf() {
+  const g = $("#shelf-books");
+  const rand = seededRand(20261222);
+  const shelfTops = [182, 290, 398, 506];
+  let html = "";
+  shelfTops.forEach((base, row) => {
+    let x = 776;
+    while (x < 986) {
+      const w = 13 + Math.floor(rand() * 12);
+      const h = 72 + Math.floor(rand() * 26);
+      const color = BOOK_COLORS[Math.floor(rand() * BOOK_COLORS.length)];
+      const lean = rand() > 0.93 ? ' transform="rotate(7 ' + x + " " + base + ')"' : "";
+      html += '<rect x="' + x + '" y="' + (base - h) + '" width="' + w + '" height="' + h +
+        '" rx="2" fill="' + color + '"' + lean + "/>";
+      html += '<rect x="' + (x + 2) + '" y="' + (base - h + 8) + '" width="' + (w - 4) +
+        '" height="3" fill="#d9c48a" opacity=".65"/>';
+      html += '<rect x="' + (x + 2) + '" y="' + (base - 14) + '" width="' + (w - 4) +
+        '" height="3" fill="#d9c48a" opacity=".45"/>';
+      x += w + 2 + (rand() > 0.9 ? 14 : 0);
+    }
+    void row;
+  });
+  /* four gilt volumes on the top shelf, numerals on their spines */
+  const gilt = ["III", "I", "IV", "I"];
+  gilt.forEach((num, i) => {
+    const x = 868 + i * 32;
+    html += '<rect x="' + x + '" y="84" width="30" height="98" rx="3" fill="#7a5a1e" stroke="#f4c95d" stroke-width="1.6"/>';
+    html += '<rect x="' + (x + 4) + '" y="92" width="22" height="4" fill="#f4c95d"/>';
+    html += '<rect x="' + (x + 4) + '" y="168" width="22" height="4" fill="#f4c95d"/>';
+    html += '<text x="' + (x + 15) + '" y="140" text-anchor="middle" font-size="15" fill="#ffe9a8" font-family="Georgia,serif">' + num + "</text>";
+  });
+  g.innerHTML = html;
+}
+function buildDust() {
+  const g = $("#dust-layer");
+  const rand = seededRand(777);
+  let html = "";
+  for (let i = 0; i < 42; i++) {
+    const cx = 240 + rand() * 760;
+    const cy = 120 + rand() * 420;
+    const r = 1 + rand() * 1.8;
+    const dur = 9 + rand() * 14;
+    const delay = -rand() * 16;
+    html += '<circle class="dust" cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) +
+      '" r="' + r.toFixed(1) + '" style="animation-duration:' + dur.toFixed(1) +
+      "s;animation-delay:" + delay.toFixed(1) + 's"/>';
+  }
+  g.innerHTML = html;
+}
+
+/* ---------- modal framework ---------- */
+function showModal(view, html, onKey) {
+  openView = view;
+  keyHandler = onKey || null;
+  modalBody.innerHTML = html;
+  overlay.classList.add("open");
+  modal.classList.remove("shake");
+}
+function closeModal() {
+  openView = null;
+  keyHandler = null;
+  overlay.classList.remove("open");
+}
+function shakeModal() {
+  modal.classList.remove("shake");
+  void modal.offsetWidth;
+  modal.classList.add("shake");
+}
+$("#modal-close").addEventListener("click", () => { sfx.click(); closeModal(); });
+overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+document.addEventListener("keydown", (e) => {
+  if (!overlay.classList.contains("open")) return;
+  if (e.key === "Escape") { closeModal(); return; }
+  if (keyHandler) keyHandler(e);
+});
+
+/* ---------- timer, sound, hints ---------- */
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return mm + ":" + ss;
+}
+setInterval(() => {
+  if (!state.escaped) $("#timer").textContent = fmtTime(Date.now() - state.startedAt);
+}, 500);
+$("#sound-btn").addEventListener("click", (e) => {
+  state.sound = !state.sound;
+  e.target.textContent = state.sound ? "SOUND ON" : "SOUND OFF";
+  if (state.sound) sfx.click();
+});
+const HINTS = [
+  ["The note on the desk is not decoration.",
+   "It points at the painting. Count carefully, corner by corner.",
+   "Stars, clockwise from the top-left: that is the safe code."],
+  ["The drawer dials want a time, not a date.",
+   "The clock stopped at a very specific minute.",
+   "Eleven forty-seven. Four dials, four digits."],
+  ["The fuse belongs beside the door, in the grey box.",
+   "Select the fuse in your items, then open the fuse box.",
+   "Fuse in, and the door keypad wakes up."],
+  ["The brass key is still in your pocket.",
+   "Open the door view and put the key in its keyhole.",
+   "Key first, code second. The shelf holds the code."],
+  ["Four gilt books, four Roman numerals.",
+   "Read them left to right and turn each into a digit.",
+   "III, I, IV, I — the keypad is waiting."],
+  ["You are already out. Breathe."],
+  ["You are already out. Breathe."],
+];
+$("#hint-btn").addEventListener("click", () => {
+  ensureAudio();
+  const list = HINTS[stage()];
+  const idx = Math.min(state.hintStep, list.length - 1);
+  toast("Hint: " + list[idx]);
+  state.hintStep += 1;
+  sfx.click();
+});
+
+/* ---------- hotspot wiring + tooltip ---------- */
+const tooltip = $("#tooltip");
+const stageWrap = $("#stage-wrap");
+document.querySelectorAll(".hot").forEach((el) => {
+  el.addEventListener("click", () => {
+    ensureAudio();
+    openScene(el.dataset.view);
+  });
+  el.addEventListener("mousemove", (e) => {
+    const r = stageWrap.getBoundingClientRect();
+    tooltip.textContent = el.dataset.label;
+    tooltip.style.left = (e.clientX - r.left) + "px";
+    tooltip.style.top = (e.clientY - r.top) + "px";
+    tooltip.style.opacity = "1";
+  });
+  el.addEventListener("mouseleave", () => { tooltip.style.opacity = "0"; });
+});
+</script>
+<script>
+"use strict";
+/* Close-up views for every clickable corner of the room. */
+
+function starCluster(cx, cy, count) {
+  const spots = [[0, 0], [26, -14], [30, 16], [-24, 18], [4, -30], [-30, -16], [16, 32]];
+  let out = "";
+  for (let i = 0; i < count; i++) {
+    const dx = spots[i][0];
+    const dy = spots[i][1];
+    out += '<path d="M0,-9 L2.6,-2.8 L9,-2.8 L4,1.6 L5.8,8 L0,4.4 L-5.8,8 L-4,1.6 L-9,-2.8 L-2.6,-2.8 Z" ' +
+      'transform="translate(' + (cx + dx) + "," + (cy + dy) + ')" fill="#ffe9a8"/>';
+  }
+  return out;
+}
+
+function viewNote() {
+  state.readNote = true;
+  showModal("note",
+    "<h2>A NOTE, IN A HURRIED HAND</h2>" +
+    '<p class="sub">Left on the desk, weighted down by a cold cup of tea.</p>' +
+    '<div class="note-paper">' +
+    "If you are reading this, the door has done its trick again. Do not panic, and do not wake the cat.<br><br>" +
+    "The safe keeps the brass key. Its numbers are hiding in the <b>Nocturne</b> — " +
+    "count what twinkles in each corner, and walk clockwise from the top.<br><br>" +
+    "The drawer only opens for the hour the clock gave up on. " +
+    "And when the door finally hums, let the gilt books do the talking." +
+    '<div class="sig">— E.</div></div>');
+  sfx.click();
+}
+
+function viewPainting() {
+  const art =
+    '<svg class="scene-art" viewBox="0 0 460 340" width="460">' +
+    '<rect x="6" y="6" width="448" height="328" rx="6" fill="#6d5326"/>' +
+    '<rect x="18" y="18" width="424" height="304" fill="#101a3d"/>' +
+    '<circle cx="352" cy="92" r="34" fill="#e8eeff"/>' +
+    '<circle cx="340" cy="82" r="8" fill="#ccd6ee"/>' +
+    '<path d="M18,244 Q130,196 232,232 T442,222 L442,322 L18,322 Z" fill="#0a1128"/>' +
+    '<path d="M176,322 Q222,262 236,238 Q252,264 300,322 Z" fill="#d9c48a" opacity=".3"/>' +
+    starCluster(74, 70, 4) +
+    starCluster(392, 64, 2) +
+    starCluster(392, 272, 7) +
+    starCluster(70, 278, 1) +
+    "</svg>";
+  showModal("painting",
+    "<h2>NOCTURNE</h2>" +
+    '<p class="sub">Moonlight on a lake. Someone has painted the stars in the corners ' +
+    "with unusual care — almost like they are counting on them.</p>" + art);
+  sfx.click();
+}
+
+function viewClock() {
+  const art =
+    '<svg class="scene-art" viewBox="0 0 300 300" width="280">' +
+    '<circle cx="150" cy="150" r="138" fill="#4a3b2a"/>' +
+    '<circle cx="150" cy="150" r="122" fill="#e9dfc6"/>' +
+    '<circle cx="150" cy="150" r="122" fill="none" stroke="#8a6d3b" stroke-width="3"/>' +
+    clockTicks(150, 150, 104) +
+    '<line x1="150" y1="150" x2="118" y2="84" stroke="#2c2114" stroke-width="11" stroke-linecap="round"/>' +
+    '<line x1="150" y1="150" x2="206" y2="66" stroke="#2c2114" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="150" cy="150" r="9" fill="#8a6d3b"/>' +
+    "</svg>";
+  showModal("clock",
+    "<h2>THE CLOCK HAS GIVEN UP</h2>" +
+    '<p class="sub">Its hands stopped at thirteen minutes to midnight, and nobody ' +
+    "has wound it since. Whatever happened here, it happened at 11:47.</p>" + art);
+  sfx.click();
+}
+function clockTicks(cx, cy, r) {
+  let out = "";
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    const big = i % 3 === 0;
+    const r1 = big ? r - 16 : r - 9;
+    out += '<line x1="' + (cx + Math.sin(a) * r1).toFixed(1) + '" y1="' + (cy - Math.cos(a) * r1).toFixed(1) +
+      '" x2="' + (cx + Math.sin(a) * r).toFixed(1) + '" y2="' + (cy - Math.cos(a) * r).toFixed(1) +
+      '" stroke="#4a3b2a" stroke-width="' + (big ? 5 : 3) + '" stroke-linecap="round"/>';
+  }
+  return out;
+}
+
+function viewShelf() {
+  const rand = seededRand(4242);
+  let books = "";
+  let x = 14;
+  const giltAt = { 5: "III", 6: "I", 7: "IV", 8: "I" };
+  for (let i = 0; i < 14; i++) {
+    if (giltAt[i]) {
+      books += '<rect x="' + x + '" y="26" width="34" height="168" rx="3" fill="#7a5a1e" stroke="#f4c95d" stroke-width="2"/>' +
+        '<rect x="' + (x + 5) + '" y="38" width="24" height="5" fill="#f4c95d"/>' +
+        '<rect x="' + (x + 5) + '" y="176" width="24" height="5" fill="#f4c95d"/>' +
+        '<text x="' + (x + 17) + '" y="118" text-anchor="middle" font-size="19" fill="#ffe9a8" font-family="Georgia,serif">' +
+        giltAt[i] + "</text>";
+      x += 38;
+    } else {
+      const w = 22 + Math.floor(rand() * 12);
+      const h = 138 + Math.floor(rand() * 44);
+      const color = BOOK_COLORS[Math.floor(rand() * BOOK_COLORS.length)];
+      books += '<rect x="' + x + '" y="' + (194 - h) + '" width="' + w + '" height="' + h + '" rx="2" fill="' + color + '"/>' +
+        '<rect x="' + (x + 3) + '" y="' + (206 - h) + '" width="' + (w - 6) + '" height="4" fill="#d9c48a" opacity=".6"/>';
+      x += w + 4;
+    }
+  }
+  const art = '<svg class="scene-art" viewBox="0 0 480 220" width="480">' +
+    '<rect x="0" y="0" width="480" height="220" fill="#1d130a"/>' + books +
+    '<rect x="0" y="194" width="480" height="12" fill="#4a3520"/></svg>';
+  showModal("shelf",
+    "<h2>THE TOP SHELF</h2>" +
+    '<p class="sub">Travel guides, tide tables, three dictionaries — and four gilt ' +
+    "volumes standing together, numbered in Roman figures: III, I, IV, I.</p>" + art);
+  sfx.click();
+}
+
+function viewCat() {
+  sfx.purr();
+  toast("The cat opens one eye, judges you, and goes back to sleep. It knows the way out. It is not telling.");
+}
+function viewGlobe() {
+  sfx.click();
+  toast("You spin the globe. It stops, as always, somewhere in the ocean. No help there.");
+}
+function viewWindow() {
+  sfx.click();
+  toast("Moonlight, rooftops, and a drop that would end the evening badly. The door it is.");
+}
+
+/* ---------- keypad builder (safe + door) ---------- */
+function keypadHtml(idPrefix, enabled) {
+  let cells = "";
+  for (let i = 0; i < 4; i++) cells += '<div class="cell" id="' + idPrefix + "-cell-" + i + '">&middot;</div>';
+  let keys = "";
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9"].forEach((d) => {
+    keys += '<button class="key" type="button" data-digit="' + d + '"' + (enabled ? "" : " disabled") + ">" + d + "</button>";
+  });
+  keys += '<button class="key wide" type="button" data-act="clear"' + (enabled ? "" : " disabled") + ">CLEAR</button>";
+  keys += '<button class="key" type="button" data-digit="0"' + (enabled ? "" : " disabled") + ">0</button>";
+  keys += '<button class="key wide" type="button" data-act="enter"' + (enabled ? "" : " disabled") + ">ENTER</button>";
+  return '<div class="keypad-display" id="' + idPrefix + '-display">' + cells + "</div>" +
+    '<div class="keypad" id="' + idPrefix + '-pad">' + keys + "</div>";
+}
+function wireKeypad(idPrefix, code, opts) {
+  let entry = "";
+  const display = document.getElementById(idPrefix + "-display");
+  function paint(cls) {
+    display.className = "keypad-display" + (cls ? " " + cls : "");
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(idPrefix + "-cell-" + i).innerHTML =
+        entry[i] !== undefined ? entry[i] : "&middot;";
+    }
+  }
+  function submit() {
+    if (entry.length < 4) return;
+    if (entry === code) {
+      paint("good");
+      sfx.unlock();
+      setTimeout(opts.onSuccess, 420);
+    } else {
+      paint("bad");
+      sfx.error();
+      shakeModal();
+      opts.onFail();
+      setTimeout(() => { entry = ""; paint(""); }, 650);
+    }
+  }
+  function press(digit) {
+    if (entry.length >= 4) return;
+    entry += digit;
+    sfx.key();
+    paint("");
+    if (entry.length === 4) setTimeout(submit, 160);
+  }
+  document.querySelectorAll("#" + idPrefix + "-pad .key").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.digit) press(btn.dataset.digit);
+      else if (btn.dataset.act === "clear") { entry = ""; sfx.click(); paint(""); }
+      else if (btn.dataset.act === "enter") submit();
+    });
+  });
+  paint("");
+  return (e) => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") { entry = entry.slice(0, -1); paint(""); }
+    else if (e.key === "Enter") submit();
+  };
+}
+
+function viewSafe() {
+  if (state.safeOpen) {
+    showModal("safe",
+      "<h2>THE SAFE, OPEN</h2>" +
+      '<p class="sub">Empty now, except for a smell of cedar and old coins. ' +
+      "The brass key is already yours.</p>");
+    sfx.click();
+    return;
+  }
+  showModal("safe",
+    "<h2>FLOOR SAFE</h2>" +
+    '<p class="sub">Four digits on a brass-rimmed keypad. The note said the ' +
+    "painting keeps the numbers.</p>" +
+    keypadHtml("safe", true) +
+    '<div class="status-line" id="safe-status">The dial turns freely. It is waiting.</div>');
+  keyHandler = wireKeypad("safe", SAFE_CODE, {
+    onSuccess() {
+      state.safeOpen = true;
+      state.hintStep = 0;
+      closeModal();
+      give("key");
+      toast("Clunk. Inside: a heavy brass key. Taken.");
+    },
+    onFail() {
+      document.getElementById("safe-status").textContent = "A dull thunk. Not that combination.";
+      document.getElementById("safe-status").className = "status-line bad";
+    },
+  });
+}
+
+function viewDrawer() {
+  if (state.drawerOpen) {
+    showModal("drawer",
+      "<h2>THE DRAWER, OPEN</h2>" +
+      '<p class="sub">Ink bottles, string, a bus ticket from 1962 — and the ' +
+      "empty nest where the ceramic fuse slept.</p>");
+    sfx.click();
+    return;
+  }
+  const dials = [0, 0, 0, 0];
+  let dialHtml = '<div class="dials">';
+  for (let i = 0; i < 4; i++) {
+    dialHtml += '<div class="dial">' +
+      '<button type="button" data-dial="' + i + '" data-step="1">&#9650;</button>' +
+      '<div class="wheel" id="dial-' + i + '">0</div>' +
+      '<button type="button" data-dial="' + i + '" data-step="-1">&#9660;</button></div>';
+  }
+  dialHtml += "</div>";
+  showModal("drawer",
+    "<h2>DESK DRAWER</h2>" +
+    '<p class="sub">Four brass dials guard the drawer. The note mentioned ' +
+    "the hour the clock gave up on.</p>" + dialHtml +
+    '<button class="big-btn" id="drawer-try" type="button">TRY THE DRAWER</button>' +
+    '<div class="status-line" id="drawer-status">The dials click as they turn.</div>');
+  document.querySelectorAll("[data-dial]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.dial);
+      dials[i] = (dials[i] + Number(btn.dataset.step) + 10) % 10;
+      document.getElementById("dial-" + i).textContent = String(dials[i]);
+      sfx.dial();
+    });
+  });
+  document.getElementById("drawer-try").addEventListener("click", () => {
+    if (dials.join("") === DRAWER_CODE) {
+      state.drawerOpen = true;
+      state.hintStep = 0;
+      sfx.unlock();
+      closeModal();
+      give("fuse");
+      toast("The drawer slides open. Inside: a ceramic fuse, and a second note — “when the door hums, let the gilt books talk.”");
+    } else {
+      sfx.error();
+      shakeModal();
+      const st = document.getElementById("drawer-status");
+      st.textContent = "Locked fast. The dials mock you quietly.";
+      st.className = "status-line bad";
+    }
+  });
+  keyHandler = (e) => {
+    if (/^[0-9]$/.test(e.key)) {
+      const i = dials.findIndex((d, idx) => document.getElementById("dial-" + idx).dataset.touched !== "1");
+      const slot = i === -1 ? 3 : i;
+      dials[slot] = Number(e.key);
+      const el = document.getElementById("dial-" + slot);
+      el.textContent = e.key;
+      el.dataset.touched = "1";
+      sfx.dial();
+    } else if (e.key === "Enter") {
+      document.getElementById("drawer-try").click();
+    }
+  };
+}
+</script>
+<script>
+"use strict";
+/* The last two locks: power, then the door itself. */
+
+function viewFusebox() {
+  const slotFill = state.fuseIn
+    ? '<rect x="96" y="58" width="28" height="72" rx="8" fill="#e9dfc6" stroke="#b8a888" stroke-width="2"/>' +
+      '<path d="M110,66 L102,88 L117,88 L108,118" fill="none" stroke="#c47b2a" stroke-width="4" stroke-linecap="round"/>'
+    : '<rect x="96" y="58" width="28" height="72" rx="8" fill="#0b0e14" stroke="#39404d" stroke-width="2" stroke-dasharray="5 4"/>';
+  const art =
+    '<svg class="scene-art" viewBox="0 0 220 210" width="240">' +
+    '<rect x="30" y="14" width="160" height="182" rx="12" fill="#232833" stroke="#4a5262" stroke-width="3"/>' +
+    '<rect x="52" y="38" width="116" height="112" rx="8" fill="#12161e" stroke="#39404d" stroke-width="2"/>' +
+    slotFill +
+    '<circle cx="70" cy="176" r="7" fill="' + (state.fuseIn ? "#7fc97f" : "#5a2020") + '"/>' +
+    '<text x="88" y="182" font-size="15" fill="#b8a888" font-family="Georgia,serif">' +
+    (state.fuseIn ? "POWER ON" : "NO POWER") + "</text></svg>";
+  let action = "";
+  if (!state.fuseIn && state.hasFuse) {
+    action = '<button class="big-btn" id="fuse-install" type="button">FIT THE CERAMIC FUSE</button>';
+  }
+  const sub = state.fuseIn
+    ? "The fuse sits snug and warm. Somewhere in the wall, the door keypad is humming."
+    : state.hasFuse
+      ? "One empty slot, exactly fuse-shaped. The ceramic fuse in your hand feels heavier than it should."
+      : "One empty slot, exactly fuse-shaped. You need a fuse from somewhere in this room.";
+  showModal("fusebox", "<h2>FUSE BOX</h2>" + '<p class="sub">' + sub + "</p>" + art + action);
+  sfx.click();
+  const btn = document.getElementById("fuse-install");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      state.fuseIn = true;
+      state.selected = null;
+      state.hintStep = 0;
+      document.getElementById("fuse-slot-fill").setAttribute("fill", "#e9dfc6");
+      document.getElementById("fuse-led").setAttribute("fill", "#7fc97f");
+      document.getElementById("door-led").setAttribute("fill", "#f4c95d");
+      sfx.power();
+      renderInventory();
+      refreshObjective();
+      viewFusebox();
+      toast("Click-hum. The door keypad lights up amber.");
+    });
+  }
+}
+
+function viewDoor() {
+  const powered = state.fuseIn;
+  const keyReady = state.keyIn;
+  let sub;
+  if (!powered) sub = "Solid oak, three locks deep. The keypad is dark — no power reaches it.";
+  else if (!keyReady) sub = "The keypad glows amber. Below it, an empty keyhole waits for brass.";
+  else sub = "Key turned. The keypad wants four digits, and the gilt books have been spelling them all evening.";
+  let action = "";
+  if (powered && !keyReady && state.hasKey) {
+    action = '<button class="big-btn" id="door-key" type="button">INSERT THE BRASS KEY</button>';
+  }
+  showModal("door",
+    "<h2>THE DOOR</h2>" +
+    '<p class="sub">' + sub + "</p>" +
+    keypadHtml("door", powered && keyReady) + action +
+    '<div class="status-line" id="door-status">' +
+    (!powered ? "Dead keys. Find the power first."
+      : !keyReady ? "The keys light, but the bolt will not move without the key."
+      : "Four digits between you and the street.") +
+    "</div>");
+  sfx.click();
+  const keyBtn = document.getElementById("door-key");
+  if (keyBtn) {
+    keyBtn.addEventListener("click", () => {
+      state.keyIn = true;
+      state.selected = null;
+      state.hintStep = 0;
+      sfx.unlock();
+      renderInventory();
+      refreshObjective();
+      viewDoor();
+      toast("The brass key turns with a deep, satisfying clunk. Now the code.");
+    });
+  }
+  if (powered && keyReady) {
+    keyHandler = wireKeypad("door", DOOR_CODE, {
+      onSuccess() { escapeRoom(); },
+      onFail() {
+        const st = document.getElementById("door-status");
+        st.textContent = "Buzz. The bolt stays put. The books, remember the books.";
+        st.className = "status-line bad";
+      },
+    });
+  }
+}
+
+function escapeRoom() {
+  state.escaped = true;
+  state.finishedIn = Date.now() - state.startedAt;
+  $("#timer").textContent = fmtTime(state.finishedIn);
+  sfx.win();
+  refreshObjective();
+  const art =
+    '<svg class="scene-art" viewBox="0 0 420 210" width="440">' +
+    '<rect x="0" y="0" width="420" height="210" fill="#0b1026"/>' +
+    '<circle cx="348" cy="48" r="24" fill="#eef2ff"/>' +
+    '<g fill="#ffffff"><circle cx="60" cy="40" r="2"/><circle cx="130" cy="24" r="1.6"/>' +
+    '<circle cx="220" cy="52" r="1.8"/><circle cx="300" cy="30" r="1.4"/><circle cx="96" cy="86" r="1.5"/></g>' +
+    '<path d="M0,168 Q90,138 180,158 T420,150 L420,210 L0,210 Z" fill="#131c3a"/>' +
+    '<rect x="150" y="58" width="120" height="126" fill="#2c1e10"/>' +
+    '<polygon points="160,66 236,84 236,184 160,184" fill="#ffd98a" opacity=".9"/>' +
+    '<circle cx="226" cy="128" r="5" fill="#8a6d3b"/>' +
+    '<ellipse cx="196" cy="196" rx="90" ry="10" fill="#ffd98a" opacity=".18"/></svg>';
+  showModal("escaped",
+    "<h2>YOU ARE OUT</h2>" +
+    '<p class="sub">The last bolt slides home behind you. Rooftops, moonlight, ' +
+    "and a cat still asleep in the lamplight, keeping the room's secrets.</p>" +
+    art +
+    '<div class="escaped-time">' + fmtTime(state.finishedIn) + "</div>" +
+    '<p class="sub" style="text-align:center">Your escape time. The study resets itself by morning, as studies do.</p>' +
+    '<button class="big-btn" id="again-btn" type="button">PLAY AGAIN</button>');
+  document.getElementById("again-btn").addEventListener("click", resetGame);
+}
+
+function resetGame() {
+  state.readNote = false;
+  state.safeOpen = false;
+  state.drawerOpen = false;
+  state.hasKey = false;
+  state.hasFuse = false;
+  state.fuseIn = false;
+  state.keyIn = false;
+  state.escaped = false;
+  state.selected = null;
+  state.hintStep = 0;
+  state.startedAt = Date.now();
+  state.finishedIn = null;
+  document.getElementById("fuse-slot-fill").setAttribute("fill", "#12161e");
+  document.getElementById("fuse-led").setAttribute("fill", "#5a2020");
+  document.getElementById("door-led").setAttribute("fill", "#5a2020");
+  $("#timer").textContent = "00:00";
+  closeModal();
+  renderInventory();
+  refreshObjective();
+  toast("The lamp flickers. The door clicks shut. Again, then.");
+}
+
+/* ---------- router + boot ---------- */
+function openScene(view) {
+  const routes = {
+    note: viewNote,
+    painting: viewPainting,
+    clock: viewClock,
+    shelf: viewShelf,
+    safe: viewSafe,
+    drawer: viewDrawer,
+    fusebox: viewFusebox,
+    door: viewDoor,
+    cat: viewCat,
+    globe: viewGlobe,
+    window: viewWindow,
+  };
+  if (routes[view]) routes[view]();
+}
+buildShelf();
+buildDust();
+renderInventory();
+refreshObjective();
+setTimeout(() => toast("Locked in, lamplit, and not alone — the cat is asleep on the rug."), 600);
+</script>
+</body>
+</html>
