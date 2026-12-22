@@ -1,5 +1,9 @@
 # The Lamplight Study
 
+[![make.fun](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/grit888/the-lamplight-study/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard)
+[![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/grit888/the-lamplight-study/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+
 [![make.fun](https://img.shields.io/badge/make.fun-escape%20room%20bounty-d9a441)](https://make.fun)
 
 A one-room escape game for the make.fun bounty
